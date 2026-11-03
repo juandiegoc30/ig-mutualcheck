@@ -570,8 +570,26 @@
       user.userId = await getUserIdByUsername(user.username, signal);
     }
 
+    // Instagram serves its HTML shell (200) to mutations lacking the web client's fb_dtsg/claim.
+    const scripts = [...document.scripts].map((s) => s.textContent).filter((t) => t.includes('DTSG') || t.includes('revision'));
+    const find = (re) => { for (const t of scripts) { const m = t.match(re); if (m) return m[1]; } return ''; };
+    const dtsg = find(/"DTSGInitialData",\[\],\{"token":"([^"]+)"/) || find(/"DTSGInitData",\[\],\{"token":"([^"]+)"/);
+    const jazoest = dtsg ? `2${[...dtsg].reduce((sum, c) => sum + c.charCodeAt(0), 0)}` : '';
+    const headers = { 'content-type': 'application/x-www-form-urlencoded', 'x-asbd-id': '359341' };
+    let claim = '';
+    try { claim = sessionStorage.getItem('www-claim-v2') || ''; } catch (_) {}
+    if (claim) headers['x-ig-www-claim'] = claim;
+    const ajax = find(/"(?:server_revision|client_revision)":(\d+)/);
+    if (ajax) headers['x-instagram-ajax'] = ajax;
+
     return igFetch(`${API_BASE}/friendships/destroy/${encodeURIComponent(user.userId)}/`, {
       method: 'POST',
+      headers,
+      body: new URLSearchParams({
+        container_module: 'profile',
+        user_id: user.userId,
+        ...(dtsg ? { jazoest, fb_dtsg: dtsg } : {})
+      }).toString(),
       signal
     });
   }
