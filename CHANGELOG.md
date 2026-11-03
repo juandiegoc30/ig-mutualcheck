@@ -2,6 +2,16 @@
 
 All notable changes to IG MutualCheck are documented in this file.
 
+## [1.1.3] - 2026-11-03
+
+### Fixed
+
+- Fixed unfollowing: Instagram answered `friendships/destroy` with its HTML
+  page (HTTP 200) and every account failed with `apiInvalidResponse`. The
+  request now matches the web client: form body with `container_module`,
+  `user_id`, `fb_dtsg` and `jazoest`, plus the `x-asbd-id`, `x-ig-www-claim`
+  and `x-instagram-ajax` headers, read from the Instagram page.
+
 ## [1.1.2] - 2026-10-28
 
 ### Fixed
