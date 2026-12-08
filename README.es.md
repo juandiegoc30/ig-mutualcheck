@@ -98,7 +98,7 @@ El panel se inyecta en el DOM de la página en tiempo de ejecución - no se usa 
 |---|---|
 | **Sin recolección de credenciales** | La extensión nunca solicita contraseña ni ningún token de acceso. La autenticación se basa íntegramente en las cookies que el propio Instagram ya estableció en el navegador. |
 | **Sin servidores externos** | Todas las llamadas a la API van directamente desde el navegador a `instagram.com`. No hay proxy, ni backend de terceros, ni endpoint de analítica. Los datos nunca salen del equipo del usuario salvo para llegar a los servidores propios de Instagram. |
-| **Sin almacenamiento persistente de datos personales** | El único valor escrito en `chrome.storage.local` es la preferencia de idioma de la interfaz (`es` o `en`). Las listas de seguidores y seguidos se mantienen en memoria mientras el panel está abierto y se descartan al cerrar la pestaña o reiniciar el panel. |
+| **Sin almacenamiento persistente de datos personales** | El almacenamiento local contiene el idioma, el plazo de espera de la API y la versión/fecha de comprobación de actualizaciones. Las listas de seguidores y seguidos se mantienen en memoria mientras el panel está abierto y se descartan al cerrar la pestaña o reiniciar el panel. |
 | **Permisos mínimos** | La extensión solicita únicamente tres permisos - `activeTab`, `scripting` y `storage` - cada uno acotado al mínimo necesario. No se declara acceso amplio a hosts más allá de `instagram.com`. |
 | **Protección CSRF en escrituras** | Las solicitudes de dejar de seguir (la única acción que modifica estado) incluyen el encabezado `x-csrftoken` obtenido de la cookie `csrftoken` del propio navegador, respetando el mecanismo de mitigación CSRF esperado por Instagram. |
 | **Sin ejecución de código remoto** | La extensión no carga scripts remotos, no usa `eval` ni realiza ningún tipo de inyección de código dinámico. Toda la lógica se distribuye en el paquete local de la extensión. |
@@ -111,3 +111,17 @@ Instagram puede limitar temporalmente tu cuenta si realizas demasiadas acciones 
 ### Licencia
 
 Este proyecto está licenciado bajo la [Licencia MIT](LICENSE).
+
+## Actualizaciones
+
+Las instalaciones de la tienda consultan actualizaciones al abrir el panel
+(como máximo cada seis horas), además de las comprobaciones automáticas del
+navegador. Cuando el navegador informa de una versión nueva, el panel muestra
+un aviso y un botón para gestionar la extensión. Termina las tareas en curso,
+reinicia el navegador para aplicar la actualización y recarga Instagram. La
+extensión no fuerza una recarga durante el análisis.
+
+Las instalaciones por ZIP muestran un enlace a las releases de GitHub para
+actualizar manualmente; no consultan la tienda ni comparan automáticamente las
+versiones de GitHub. Esta función requiere instalar primero la versión 1.1.6
+o posterior.

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
 
-function load({ cookie = 'ds_user_id=111; csrftoken=abc', fetchImpl }) {
+function load({ cookie = 'ds_user_id=111; csrftoken=abc', scripts = [], fetchImpl }) {
   const calls = [];
   const hook = {};
   const sandbox = {
@@ -14,7 +14,7 @@ function load({ cookie = 'ds_user_id=111; csrftoken=abc', fetchImpl }) {
     IFCCore: require('../src/core'),
     navigator: { language: 'en' },
     chrome: { runtime: { onMessage: { addListener() {} } } },
-    document: { cookie, addEventListener() {}, getElementById: () => null },
+    document: { cookie, scripts, addEventListener() {}, getElementById: () => null },
     fetch: async (url, init) => { calls.push(url); return fetchImpl(url, init); }
   };
   sandbox.window = sandbox;
@@ -31,6 +31,50 @@ const json = (body, status = 200, headers = {}) => ({
   json: async () => body
 });
 const editForm = { form_data: { username: 'Juan' } };
+
+test('page data resolves only the session account without identity requests', async () => {
+  const { hook, calls, sandbox } = load({
+    scripts: [
+      { textContent: 'not JSON' },
+      { textContent: JSON.stringify({ data: [
+        { id: '222', username: 'Other' },
+        { viewer: { pk: '111', username: 'Juan' } }
+      ] }) }
+    ],
+    fetchImpl: async () => { throw new Error('No identity request expected'); }
+  });
+  assert.deepEqual({ ...await hook.getCurrentUser() }, { username: 'juan', userId: '111' });
+  sandbox.document.cookie = 'ds_user_id=222';
+  assert.deepEqual({ ...await hook.getCurrentUser() }, { username: 'other', userId: '222' });
+  assert.equal(calls.length, 0);
+});
+
+test('unrelated or invalid page profiles fall back to account detection', async () => {
+  for (const profile of [
+    { id: '999', username: 'Other' },
+    { id: '111', username: '' },
+    { id: '111', username: { text: 'Juan' } },
+    { id: '111', username: 'invalid name' }
+  ]) {
+    const { hook, calls } = load({
+      scripts: [{ textContent: JSON.stringify(profile) }],
+      fetchImpl: async () => json(editForm)
+    });
+    assert.equal((await hook.getCurrentUser()).username, 'juan');
+    assert.equal(calls.length, 1);
+  }
+});
+
+test('page identity does not bypass an active request cooldown', async () => {
+  const { hook, calls } = load({
+    scripts: [{ textContent: JSON.stringify({ id: '111', username: 'Juan' }) }],
+    fetchImpl: async () => json({}, 429)
+  });
+  await assert.rejects(hook.igFetch('https://www.instagram.com/api/v1/test/'), { code: 'rate_limited' });
+  assert.equal((await hook.getCurrentUser()).userId, '111');
+  await assert.rejects(hook.getRelationshipList('111', 'followers'), { code: 'rate_limited' });
+  assert.equal(calls.length, 1);
+});
 
 test('user id comes from ds_user_id cookie: no web_profile_info request', async () => {
   const { hook, calls } = load({ fetchImpl: async () => json(editForm) });
@@ -70,6 +114,59 @@ test('without cookie falls back to web_profile_info and does not cache', async (
   assert.equal((await hook.getCurrentUser()).userId, '555');
   await hook.getCurrentUser();
   assert.equal(calls.length, 4);
+});
+
+test('missing edit-form username resolves the session account and caches it', async () => {
+  const controller = new AbortController();
+  const { hook, calls, sandbox } = load({
+    fetchImpl: async (url, init) => {
+      assert.equal(init.signal, controller.signal);
+      assert.equal(init.credentials, 'include');
+      return json(url.includes('/111/info/') ? { user: { username: 'Juan', pk: 111 } }
+        : url.includes('/222/info/') ? { user: { username: 'Other', pk: '222' } }
+          : { form_data: {} });
+    }
+  });
+  assert.deepEqual({ ...await hook.getCurrentUser(controller.signal) }, { username: 'juan', userId: '111' });
+  await hook.getCurrentUser(controller.signal);
+  assert.equal(calls.length, 2);
+  sandbox.document.cookie = 'ds_user_id=222';
+  assert.deepEqual({ ...await hook.getCurrentUser(controller.signal) }, { username: 'other', userId: '222' });
+  assert.equal(calls.length, 4);
+});
+
+test('removed edit-form endpoint falls back to session profile', async () => {
+  const { hook } = load({
+    fetchImpl: async (url) => url.includes('web_form_data') ? json({}, 404)
+      : json({ user: { username: 'juan', id: '111' } })
+  });
+  assert.equal((await hook.getCurrentUser()).username, 'juan');
+});
+
+test('identity fallback rejects missing or mismatched profile identity', async () => {
+  for (const user of [null, {}, { username: 'juan' }, { username: 'other', pk: '999' }, { username: {}, pk: '111' }]) {
+    const { hook } = load({ fetchImpl: async (url) => json(url.includes('web_form_data') ? {} : { user }) });
+    await assert.rejects(hook.getCurrentUser(), { code: 'invalid_response', key: 'usernameDetectionError' });
+  }
+});
+
+test('missing username without a session ID does not guess an account', async () => {
+  const { hook, calls } = load({ cookie: '', fetchImpl: async () => json({}) });
+  await assert.rejects(hook.getCurrentUser(), { key: 'usernameDetectionError' });
+  assert.equal(calls.length, 1);
+});
+
+test('identity detection preserves blocking errors and cancellation without fallback', async () => {
+  for (const [status, code] of [[401, 'unauthorized'], [403, 'forbidden'], [429, 'rate_limited'], [503, 'server']]) {
+    const { hook, calls } = load({ fetchImpl: async () => json({}, status) });
+    await assert.rejects(hook.getCurrentUser(), { code });
+    assert.equal(calls.length, 1);
+  }
+  for (const error of [new TypeError('Failed to fetch'), new DOMException('Canceled', 'AbortError')]) {
+    const { hook, calls } = load({ fetchImpl: async () => { throw error; } });
+    await assert.rejects(hook.getCurrentUser(), error.name === 'AbortError' ? { name: 'AbortError' } : { code: 'network' });
+    assert.equal(calls.length, 1);
+  }
 });
 
 test('429: typed error, Retry-After honored, later calls make no request', async () => {

@@ -2,6 +2,40 @@
 
 All notable changes to IG MutualCheck are documented in this file.
 
+## [1.1.6] - 2026-12-08
+
+### Added
+
+- Bilingual update notices using the browser's extension update service.
+- Check for store updates when opening the panel, at most once every six hours,
+  and retain pending update notices across service worker restarts.
+- Link to extension management without interrupting analysis or unfollowing;
+  local ZIP installations instead link to published GitHub releases.
+- Update checks fail silently and require no additional permissions.
+
+## [1.1.5] - 2026-12-08
+
+### Fixed
+
+- Resolve the session account from embedded page JSON before requesting
+  identity endpoints, avoiding those requests when a matching profile exists.
+- Match the profile ID against the session cookie and retain API cooldowns.
+
+## [1.1.4] - 2026-12-08
+
+### Fixed
+
+- Recover authenticated account detection when `web_form_data` omits the
+  username or returns HTTP 404 by looking up the session user ID.
+- Validate that the fallback profile belongs to the session account and
+  preserve cancellation, rate-limit, and authentication errors.
+- Clarify the account detection error in Spanish and English.
+
+### Testing
+
+- Added regression coverage for identity fallback, account switching,
+  mismatched profiles, missing session cookies, and blocking errors.
+
 ## [1.1.3] - 2026-11-03
 
 ### Fixed

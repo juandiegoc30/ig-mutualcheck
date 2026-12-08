@@ -9,6 +9,7 @@ function loadBackground({ sendMessage, executeScript }) {
   const context = {
     URL,
     chrome: {
+      runtime: { onMessage: { addListener() {} }, onUpdateAvailable: { addListener() {} } },
       action: {
         onClicked: {
           addListener(handler) {

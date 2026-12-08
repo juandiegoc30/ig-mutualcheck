@@ -58,8 +58,12 @@
       privateAccount: 'Cuenta privada',
       open: 'Abrir',
       footer: 'La extensión usa tu sesión activa de Instagram desde el navegador. No solicita contraseña ni almacena credenciales.',
+      updateAvailable: 'Versión {version} disponible. Termina tus tareas y reinicia el navegador para aplicarla. Después recarga Instagram.',
+      updateAction: 'Gestionar actualización',
+      updateManual: 'Instalación local: consulta las versiones publicadas para actualizar el ZIP.',
+      updateReleases: 'Ver versiones',
       copyright: '© 2026 Juan Diego Castellanos · github.com/juandiegoc30',
-      usernameDetectionError: 'No se pudo detectar el username autenticado desde web_form_data.',
+      usernameDetectionError: 'No se pudo detectar la cuenta autenticada. Recarga Instagram y vuelve a intentarlo.',
       userIdError: 'No se pudo obtener el ID de usuario para @{username}.',
       canceledByUser: 'Proceso cancelado por el usuario.',
       copied: 'Lista copiada al portapapeles.',
@@ -135,8 +139,12 @@
       privateAccount: 'Private account',
       open: 'Open',
       footer: 'The extension uses your active Instagram session from the browser. It does not request your password or store credentials.',
+      updateAvailable: 'Version {version} available. Finish your tasks and restart the browser to apply it. Then reload Instagram.',
+      updateAction: 'Manage update',
+      updateManual: 'Local installation: check published releases to update your ZIP.',
+      updateReleases: 'View releases',
       copyright: '© 2026 Juan Diego Castellanos · github.com/juandiegoc30',
-      usernameDetectionError: 'Could not detect the authenticated username from web_form_data.',
+      usernameDetectionError: 'Could not detect the signed-in account. Reload Instagram and try again.',
       userIdError: 'Could not get user ID for @{username}.',
       canceledByUser: 'Process canceled by the user.',
       copied: 'List copied to clipboard.',
@@ -311,6 +319,7 @@
 
     updateSelectionUi();
     renderList();
+    renderUpdateNotice();
   }
 
 
@@ -506,6 +515,26 @@
     return /^\d+$/.test(id) ? id : null;
   }
 
+  function getSessionUserFromPage(cookieId) {
+    if (!cookieId) return null;
+    for (const script of document.scripts || []) {
+      let data;
+      try { data = JSON.parse(script.textContent); } catch (_) { continue; }
+      const pending = [data];
+      while (pending.length) {
+        const value = pending.pop();
+        if (!value || typeof value !== 'object') continue;
+        const id = String(value.pk ?? value.id ?? '');
+        if (id === cookieId && typeof value.username === 'string' &&
+            /^[a-zA-Z0-9._]{1,30}$/.test(value.username)) {
+          return { username: normalizeUsername(value.username), userId: cookieId };
+        }
+        pending.push(...Object.values(value).filter((item) => item && typeof item === 'object'));
+      }
+    }
+    return null;
+  }
+
   // Id priority: server-provided (edit form) > ds_user_id cookie > web_profile_info (last resort).
   // The result is cached per ds_user_id, so switching accounts invalidates it; without
   // the cookie nothing is cached because an account switch could not be detected.
@@ -514,7 +543,29 @@
     const cookieId = getSessionUserId();
     if (cookieId && identityCache?.cookieId === cookieId) return identityCache.user;
 
-    const user = await getCurrentUserFromEditData(signal);
+    const pageUser = getSessionUserFromPage(cookieId);
+    if (pageUser) {
+      identityCache = { cookieId, user: pageUser };
+      return pageUser;
+    }
+
+    let user;
+    try {
+      user = await getCurrentUserFromEditData(signal);
+    } catch (error) {
+      if (!cookieId || !(error instanceof IgError) ||
+          (error.code !== 'invalid_response' && error.status !== 404)) throw error;
+
+      // The edit form may omit identity fields; resolve only the session's account.
+      const data = await igFetch(`${API_BASE}/users/${cookieId}/info/`, { signal });
+      const profile = data?.user;
+      const username = typeof profile?.username === 'string' ? normalizeUsername(profile.username) : '';
+      const profileId = String(profile?.pk ?? profile?.id ?? '');
+      if (!username || profileId !== cookieId) {
+        throw new IgError('invalid_response', 'usernameDetectionError');
+      }
+      user = { username, userId: cookieId };
+    }
     const userId = user.userId || cookieId || await getUserIdByUsername(user.username, signal);
     const resolved = { ...user, userId };
 
@@ -592,6 +643,27 @@
       }).toString(),
       signal
     });
+  }
+
+  let extensionUpdate = {};
+
+  function renderUpdateNotice() {
+    const notice = $('ifc-update');
+    if (!notice) return;
+    notice.hidden = !extensionUpdate.version && !extensionUpdate.manual;
+    $('ifc-update-text').textContent = extensionUpdate.manual
+      ? tr('updateManual') : tr('updateAvailable', { version: extensionUpdate.version });
+    $('ifc-update-action').hidden = !!extensionUpdate.manual;
+    $('ifc-update-action').textContent = tr('updateAction');
+    $('ifc-update-releases').hidden = !extensionUpdate.manual;
+    $('ifc-update-releases').textContent = tr('updateReleases');
+  }
+
+  async function checkExtensionUpdate() {
+    try {
+      extensionUpdate = await chrome.runtime.sendMessage({ type: 'IFC_GET_UPDATE' }) || {};
+      renderUpdateNotice();
+    } catch (_) {} // Update checks must not prevent account analysis.
   }
 
   function createStyles() {
@@ -719,6 +791,20 @@
         flex: 1 1 auto;
         min-height: 0;
       }
+
+      .ifc-update {
+        margin-bottom: 14px;
+        padding: 12px;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: #1e3a8a;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .ifc-update p { margin: 0 0 8px; }
+      .ifc-update a { color: #1d4ed8; text-decoration: underline; }
+      #ifc-root [hidden] { display: none !important; }
 
       .ifc-actions {
         display: grid;
@@ -1282,6 +1368,11 @@
       </div>
 
       <div class="ifc-body">
+        <div class="ifc-update" id="ifc-update" role="status" aria-live="polite" hidden>
+          <p id="ifc-update-text"></p>
+          <button class="ifc-btn ifc-btn-secondary" id="ifc-update-action" type="button"></button>
+          <a id="ifc-update-releases" href="https://github.com/juandiegoc30/ig-mutualcheck/releases/latest" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
         <div class="ifc-actions">
           <button class="ifc-btn ifc-btn-primary" id="ifc-start" title="Analizar cuenta">Analizar cuenta</button>
           <button class="ifc-btn ifc-btn-danger" id="ifc-cancel" disabled title="Cancelar">Cancelar</button>
@@ -1910,6 +2001,9 @@
       applyTranslations();
       updateMetrics();
     });
+    root.querySelector('#ifc-update-action').addEventListener('click', () => {
+      chrome.runtime.sendMessage({ type: 'IFC_OPEN_UPDATES' }).catch(() => {});
+    });
     root.querySelector('#ifc-start').addEventListener('click', runAnalysis);
     root.querySelector('#ifc-cancel').addEventListener('click', () => {
       state.shouldCancel = true;
@@ -1973,11 +2067,18 @@
     const root = createPanel();
     applyTranslations();
     root.querySelector('#ifc-start')?.focus();
+    void checkExtensionUpdate();
   }
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === 'IFC_TOGGLE_PANEL') {
       togglePanel();
+    }
+  });
+
+  chrome.storage?.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.ifcExtensionUpdate?.newValue) {
+      void checkExtensionUpdate();
     }
   });
 

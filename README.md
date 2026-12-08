@@ -98,7 +98,7 @@ The panel is injected into the page DOM at runtime - no `popup.html` is used. Al
 |---|---|
 | **No credentials collected** | The extension never asks for your password or any login token. Authentication relies entirely on the cookies that Instagram itself already set in your browser. |
 | **No external servers** | Every API call goes directly from your browser to `instagram.com`. No proxy, no third-party backend, no analytics endpoint. Data never leaves your machine except to reach Instagram's own servers. |
-| **No persistent storage of personal data** | The only value written to `chrome.storage.local` is the UI language preference (`en` or `es`). Follower and following lists are kept in memory while the panel is open and discarded when the tab is closed or the panel is reset. |
+| **No persistent storage of personal data** | Local storage contains the UI language preference, API cooldown deadline, and extension update version/check time. Follower and following lists are kept in memory while the panel is open and discarded when the tab is closed or the panel is reset. |
 | **Minimal permissions** | The extension requests only three permissions - `activeTab`, `scripting`, and `storage` - each scoped to the minimum required. No broad host access beyond `instagram.com` is declared. |
 | **CSRF protection on writes** | Unfollow requests (the only state-mutating action) include the `x-csrftoken` header sourced from the browser's own `csrftoken` cookie, matching Instagram's expected CSRF mitigation. |
 | **No remote code execution** | The extension contains no remote script loading, no `eval`, and no dynamic code injection. All logic ships in the local extension bundle. |
@@ -111,3 +111,15 @@ Instagram may temporarily restrict your account if too many unfollow actions are
 ### License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## Updates
+
+Store installations check for updates when the panel opens (at most every six
+hours), in addition to the browser's automatic checks. When the browser reports
+a newer version, the panel shows a notice and an extension management button.
+Finish any running tasks, restart the browser to apply the update, then reload
+Instagram. The extension never forces a reload during an analysis.
+
+Local ZIP installations show a link to GitHub releases for manual updates; they
+do not query the store or automatically compare GitHub release versions.
+Existing versions only gain this feature after installing version 1.1.6 or later.
