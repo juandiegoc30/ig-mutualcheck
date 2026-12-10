@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IG MutualCheck</title>
-  <meta name="description" content="A privacy-first Chrome extension to detect Instagram accounts you follow that do not follow you back." />
+  <title>IG MutualCheck — Install, analyze, review</title>
+  <meta name="description" content="Learn how to install IG MutualCheck and see who does not follow you back on Instagram. A simple, illustrated four-step guide." />
   <meta name="theme-color" content="#111827" />
   <meta property="og:title" content="IG MutualCheck" />
   <meta property="og:description" content="Analyze your Instagram followback list, filter results, export data, and manage selected accounts from your browser." />
@@ -20,6 +20,7 @@
 </script>
 </head>
 <body>
+  <a class="skip-link" href="#how-it-works" data-i18n="skipGuide">Skip to the guide</a>
   <div class="animated-bg" aria-hidden="true"></div>
 
   <header class="site-header">
@@ -29,7 +30,7 @@
     </a>
 
     <nav class="nav" aria-label="Main navigation">
-      <a href="#features" data-i18n="navFeatures">Features</a>
+      <a href="#how-it-works" data-i18n="navGuide">How to use it</a>
       <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
       <a href="#faq" data-i18n="navFaq">FAQ</a>
     </nav>
@@ -52,102 +53,34 @@
         <p class="hero-text" data-i18n="heroText">Analyze your account, filter results, export data, and decide exactly which accounts to keep before unfollowing.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ig-mutualcheck/imkebpjijlakebjahjpfoahcpboafall" data-i18n="download">Add to Chrome</a>
-          <a class="btn btn-secondary" href="https://github.com/juandiegoc30/ig-mutualcheck" data-i18n="github">View on GitHub</a>
+          <a class="btn btn-secondary" href="#how-it-works" data-i18n="watchGuide">See the steps</a>
         </div>
+        <p class="hero-requirement" data-i18n="requirement">For Chrome on your computer · Uses your existing Instagram session</p>
       </div>
 
-      <div class="hero-visual reveal delay-1" aria-label="Extension preview with dummy data">
-        <div class="ifc-preview-root">
-          <div class="ifc-header">
-            <div class="ifc-header-main">
-              <p class="ifc-title">IG MutualCheck</p>
-              <div class="ifc-subtitle" data-i18n="previewAccount">Account: @demo.user</div>
-            </div>
-            <div class="ifc-header-right">
-              <button class="ifc-language" type="button" aria-label="Language" disabled>
-                <img class="ifc-language-flag" src="assets/flags/4x3/us.svg" alt="" aria-hidden="true" />
-                <span>EN</span>
-              </button>
-              <button class="ifc-close" aria-label="Close">×</button>
-            </div>
-          </div>
+      <div class="hero-extension reveal delay-1">
+        <iframe id="hero-extension-frame" src="assets/guide/scene.html?panel=1" title="IG MutualCheck — panel con datos de ejemplo" tabindex="-1"></iframe>
+        <p data-i18n="sample">Example data</p>
+      </div>
+    </section>
 
-          <div class="ifc-body">
-            <div class="ifc-actions">
-              <button class="ifc-btn ifc-btn-primary" data-i18n="previewAnalyze">Analyze account</button>
-              <button class="ifc-btn ifc-btn-danger" data-i18n="previewCancel">Cancel</button>
-              <button class="ifc-btn ifc-btn-secondary" data-i18n="previewCopy">Copy list</button>
-              <button class="ifc-btn ifc-btn-secondary" data-i18n="previewExport">Export</button>
-            </div>
-
-            <div class="ifc-status" data-i18n="previewStatus">Analysis complete. 12 accounts do not follow you back.</div>
-
-            <div class="ifc-metrics">
-              <div class="ifc-metric"><div class="ifc-metric-value">231</div><div class="ifc-metric-label" data-i18n="previewFollowers">Followers</div></div>
-              <div class="ifc-metric"><div class="ifc-metric-value">243</div><div class="ifc-metric-label" data-i18n="previewFollowing">Following</div></div>
-              <div class="ifc-metric"><div class="ifc-metric-value">12</div><div class="ifc-metric-label" data-i18n="previewNotFollowing">Not following back</div></div>
-            </div>
-
-            <div class="ifc-filter-grid">
-              <input class="ifc-search" data-i18n-placeholder="previewSearchPlaceholder" placeholder="Search by username or name..." readonly />
-              <select class="ifc-select" disabled><option data-i18n="previewContains">Contains</option></select>
-              <select class="ifc-select" disabled><option data-i18n="previewAll">All</option></select>
-            </div>
-            <div class="ifc-filter-tools">
-              <span data-i18n="previewShowing">Showing 2 of 12 results</span>
-              <button class="ifc-link-btn" data-i18n="previewClear">Clear filter</button>
-            </div>
-
-            <div class="ifc-selection-panel">
-              <div class="ifc-selection-row">
-                <label class="ifc-check-label"><input class="ifc-checkbox" type="checkbox" checked /> <span data-i18n="previewSelectAll">Select all</span></label>
-                <span class="ifc-selected-count" data-i18n="previewSelected">12 of 12 selected</span>
-              </div>
-              <div class="ifc-unfollow-options">
-                <div class="ifc-label" data-i18n="previewSpeed">Unfollow speed</div>
-                <div class="ifc-speed-toggle">
-                  <label class="ifc-speed-option"><input type="radio" checked /><div class="ifc-speed-card"><span class="ifc-speed-name" data-i18n="previewBalanced">Balanced</span><small class="ifc-speed-hint" data-i18n="previewBalancedHint">5 to 8 s per account</small></div></label>
-                  <label class="ifc-speed-option"><input type="radio" /><div class="ifc-speed-card"><span class="ifc-speed-name" data-i18n="previewFast">Fast</span><small class="ifc-speed-hint" data-i18n="previewFastHint">2.5 to 4.5 s per account</small></div></label>
-                </div>
-              </div>
-              <button class="ifc-btn ifc-btn-danger ifc-unfollow-btn" data-i18n="previewUnfollow">Unfollow selected</button>
-            </div>
-
-            <div class="ifc-list-box">
-              <div class="ifc-list-header"><span data-i18n="previewDetected">Detected accounts</span><span data-i18n="previewSmallSelected">12 selected</span></div>
-              <div class="ifc-list">
-                <div class="ifc-row">
-                  <div class="ifc-user-wrap">
-                    <input class="ifc-checkbox" type="checkbox" checked />
-                    <img class="ifc-avatar" src="assets/avatars/sample-account-one.svg" alt="Sample account one" loading="lazy" />
-                    <div class="ifc-user">
-                      <div class="ifc-username"><span>@sample.creator</span><span class="ifc-blue-badge">✓</span></div>
-                      <div class="ifc-fullname">Sample Creator</div>
-                    </div>
-                  </div>
-                  <a class="ifc-open" href="#" data-i18n="previewOpen">Open</a>
-                </div>
-                <div class="ifc-row">
-                  <div class="ifc-user-wrap">
-                    <input class="ifc-checkbox" type="checkbox" checked />
-                    <img class="ifc-avatar" src="assets/avatars/sample-account-two.svg" alt="Sample account two" loading="lazy" />
-                    <div class="ifc-user">
-                      <div class="ifc-username"><span>@demo.profile</span><span class="ifc-blue-badge">✓</span></div>
-                      <div class="ifc-fullname">Demo Profile</div>
-                    </div>
-                  </div>
-                  <a class="ifc-open" href="#" data-i18n="previewOpen">Open</a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="ifc-footer">
-            <div data-i18n="previewFooter">The extension uses your active Instagram session from the browser. It does not request your password or store credentials.</div>
-            <div class="ifc-copyright">© 2026 Juan Diego Castellanos · <a href="https://github.com/juandiegoc30" target="_blank" rel="noopener noreferrer">github.com/juandiegoc30</a></div>
-          </div>
+    <section class="section-shell guide-section" id="how-it-works" aria-labelledby="guide-title">
+      <div class="guide-heading"><div><p class="eyebrow" data-i18n="guideEyebrow">From installation to your first analysis</p><h2 id="guide-title" data-i18n="guideTitle">Four steps. You’re in control.</h2></div><button id="guide-play" type="button" class="guide-play" aria-pressed="false" data-i18n="playGuide">Play walkthrough</button></div>
+      <div class="guide-layout">
+        <ol class="guide-steps">
+          <li><button type="button" class="guide-step" data-step="0" aria-controls="scene-0" aria-pressed="true"><span class="step-number">01</span><span><strong data-i18n="step0Title">Add it to Chrome</strong><span data-i18n="step0Text">Open the Chrome Web Store, choose “Add to Chrome” and confirm “Add extension”.</span></span></button></li>
+          <li><button type="button" class="guide-step" data-step="1" aria-controls="scene-1" aria-pressed="false"><span class="step-number">02</span><span><strong data-i18n="step1Title">Open it on Instagram</strong><span data-i18n="step1Text">Sign in at instagram.com. Open Chrome’s Extensions menu and select IG MutualCheck. You can pin it for next time.</span></span></button></li>
+          <li><button type="button" class="guide-step" data-step="2" aria-controls="scene-2" aria-pressed="false"><span class="step-number">03</span><span><strong data-i18n="step2Title">Analyze your account</strong><span data-i18n="step2Text">Click “Analyze account”. Wait while it reads your followers and following. The time depends on your account size.</span></span></button></li>
+          <li><button type="button" class="guide-step" data-step="3" aria-controls="scene-3" aria-pressed="false"><span class="step-number">04</span><span><strong data-i18n="step3Title">Review. Then decide.</strong><span data-i18n="step3Text">Results start selected. Uncheck accounts you want to keep. Copy or export the list, or confirm “Unfollow selected”.</span></span></button></li>
+        </ol>
+        <div class="guide-demo">
+          <div class="real-demo-viewport"><iframe id="guide-frame" src="assets/guide/scene.html" title="Demostración de Chrome Web Store, Instagram e IG MutualCheck" tabindex="-1" loading="eager"></iframe></div>
+          <div class="reference-note" data-i18n="referenceNote">Interface reference · Example account data</div>
+          <div class="demo-caption"><span id="guide-counter">01 / 04</span><p id="guide-caption" aria-live="polite">Add it to Chrome</p></div>
         </div>
       </div>
+      <div class="guide-next"><p data-i18n="readyText">Ready? Start with the extension, then open Instagram.</p><a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ig-mutualcheck/imkebpjijlakebjahjpfoahcpboafall" target="_blank" rel="noopener noreferrer" data-i18n="download">Add to Chrome</a><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" data-i18n="openInstagram">Open Instagram</a></div>
+      <p class="guide-help" data-i18n="guideHelp">Panel not opening? Reload Instagram after installation. If Instagram limits requests, wait before trying again.</p>
     </section>
 
     <section class="section section-shell section-divided" id="features">
